@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from api.routes.asr_common import cleanup_stale_service_cache, cleanup_temp_files
-from utils.audio_utils import SERVICE_CACHE_DIR, write_audio_bytes_to_temp_file
+from app.qwen.api.routes.asr_common import cleanup_stale_service_cache, cleanup_temp_files
+from app.qwen.utils.audio_utils import SERVICE_CACHE_DIR, write_audio_bytes_to_temp_file
 
 
 class CacheLifecycleTests(unittest.TestCase):

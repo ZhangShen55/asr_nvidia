@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 
-from core.vad import VadSegment
-from core.vad_volume import compute_volume_stats, filter_low_volume_segments
+from app.qwen.core.vad import VadSegment
+from app.qwen.core.vad_volume import compute_volume_stats, filter_low_volume_segments
 
 
 class VadVolumeTests(unittest.TestCase):

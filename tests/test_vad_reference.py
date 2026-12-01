@@ -1,7 +1,8 @@
 import unittest
 import asyncio
+from pathlib import Path
 
-from core.vad import VadSegment
+from app.qwen.core.vad import VadSegment
 from scripts.vad_reference import (
     _audio_diagnostics,
     assign_frame_segments,
@@ -18,6 +19,7 @@ from scripts.vad_reference import (
 
 
 class VadReferenceTests(unittest.TestCase):
+    @unittest.skipUnless(Path("test/test_result").is_dir(), "requires the local reference audio annotations")
     def test_reference_fixture_has_expected_markers(self):
         segments = parse_reference_annotations()
         self.assertEqual(len(segments), 658)
@@ -30,6 +32,7 @@ class VadReferenceTests(unittest.TestCase):
         self.assertFalse(interval_hit([VadSegment(11.1, 12.0)], marked))
         self.assertEqual(overlap_ratio(VadSegment(11.0, 12.0), marked), 0.5)
 
+    @unittest.skipUnless(Path("test/test_result").is_dir(), "requires the local reference audio annotations")
     def test_fake_threshold_scan_report_has_contract_fields(self):
         class FakePool:
             def __init__(self, vad_kwargs):
@@ -56,6 +59,7 @@ class VadReferenceTests(unittest.TestCase):
             self.assertIn("qwen_request_count", item)
             self.assertIn("elapsed_s", item)
 
+    @unittest.skipUnless(Path("test/test_result").is_dir(), "requires the local reference audio annotations")
     def test_audio_diagnostics_has_marked_details_and_percentiles(self):
         report = _audio_diagnostics(
             __import__("pathlib").Path("test/audio_file/理论计算机科学导论_时间am9.55_191803.wav"),

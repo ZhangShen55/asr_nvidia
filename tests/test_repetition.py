@@ -3,9 +3,9 @@
 import asyncio
 import unittest
 
-from api.routes.asr_qwen_common import _apply_repetition_guard
-from core.config import settings
-from utils.repetition import (
+from app.qwen.api.routes.asr_qwen_common import _apply_repetition_guard
+from app.qwen.core.config import settings
+from app.qwen.utils.repetition import (
     RepetitionThresholds,
     collapse_repetition,
     find_repeat_loop,

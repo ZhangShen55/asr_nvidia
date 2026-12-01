@@ -12,10 +12,10 @@ from unittest.mock import AsyncMock, patch
 import numpy as np
 import unittest
 
-from api.routes.asr_qwen_common import run_qwen_asr
-from core.vad import VadSegment
-from core.config import settings
-from entity.data import AsrRequestParams
+from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+from app.qwen.core.vad import VadSegment
+from app.qwen.core.config import settings
+from app.qwen.entity.data import AsrRequestParams
 
 
 def make_request(**overrides):
@@ -84,24 +84,24 @@ class SegmentClipLifecycleTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", self._make_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", self._make_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     lambda _p: (np.zeros(1600, dtype="float32"), 16000),
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             # 单测不加载真实本地模型
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.load_v3_models_if_needed",
+                    "app.qwen.api.routes.asr_qwen_common.load_v3_models_if_needed",
                     new=AsyncMock(),
                 )
             )
@@ -111,14 +111,14 @@ class SegmentClipLifecycleTests(unittest.TestCase):
 
                 stack.enter_context(
                     patch(
-                        "api.routes.asr_qwen_common.normalize_segments",
+                        "app.qwen.api.routes.asr_qwen_common.normalize_segments",
                         _explode,
                     )
                 )
             if emotion is not None:
                 stack.enter_context(
                     patch(
-                        "api.routes.asr_qwen_common._segment_emotion",
+                        "app.qwen.api.routes.asr_qwen_common._segment_emotion",
                         _fake_emotion,
                     )
                 )

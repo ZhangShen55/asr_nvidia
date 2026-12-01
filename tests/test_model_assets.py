@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from core.model_assets import CONTRACTS, sha256_file, validate_manifest
+from app.qwen.core.model_assets import CONTRACTS, sha256_file, validate_manifest
 
 
 class ManifestTests(unittest.TestCase):

@@ -14,8 +14,8 @@ def main():
     import torch
     from funasr import AutoModel
     from funasr.models.campplus.utils import extract_feature
-    from core.local_inference import TorchRunner, campplus_features, waveform_tensor
-    from core.tensorrt_runner import TensorRTRunner
+    from app.qwen.core.local_inference import TorchRunner, campplus_features, waveform_tensor
+    from app.qwen.core.tensorrt_runner import TensorRTRunner
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples", type=Path, required=True)

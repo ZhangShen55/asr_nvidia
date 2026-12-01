@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from utils.audio_utils import encode_audio_clip_wav, read_audio_array, save_audio_clip_array
+from app.qwen.utils.audio_utils import encode_audio_clip_wav, read_audio_array, save_audio_clip_array
 
 
 def compare_file(path: Path, windows: list[tuple[float, float]]) -> dict:

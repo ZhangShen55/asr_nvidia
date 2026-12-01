@@ -6,9 +6,9 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from core.async_utils import run_in_thread
-from core.local_inference import InferenceRunner, InstanceFailure, backend_for_device, generate_local
-from core.models import ModelPool, ModelUnavailableError, _resolve_device, local_model_status
+from app.qwen.core.async_utils import run_in_thread
+from app.qwen.core.local_inference import InferenceRunner, InstanceFailure, backend_for_device, generate_local
+from app.qwen.core.models import ModelPool, ModelUnavailableError, _resolve_device, local_model_status
 
 
 class FakeRunner(InferenceRunner):
@@ -26,14 +26,14 @@ class FakeRunner(InferenceRunner):
 
 class BackendSelectionTests(unittest.TestCase):
     def test_npu_constructor_isolates_cuda_and_tensorrt(self):
-        from core.local_inference import TorchNpuRunner
+        from app.qwen.core.local_inference import TorchNpuRunner
 
         api = Mock()
         api.device.return_value = contextlib.nullcontext()
         model = Mock()
         model.to.return_value = model
-        with patch("core.local_inference.npu_api", return_value=api), \
-                patch("core.local_inference.load_native_network", return_value=model), \
+        with patch("app.qwen.core.local_inference.npu_api", return_value=api), \
+                patch("app.qwen.core.local_inference.load_native_network", return_value=model), \
                 patch("torch.cuda.device", side_effect=AssertionError("CUDA called")), \
                 patch("torch.cuda.is_available", side_effect=AssertionError("CUDA queried")):
             runner = TorchNpuRunner("speech_campplus", "/model/cam", "npu:1")
@@ -53,7 +53,7 @@ class BackendSelectionTests(unittest.TestCase):
         api = Mock()
         api.is_available.return_value = True
         api.device_count.return_value = 3
-        with patch("core.models.npu_api", return_value=api), \
+        with patch("app.qwen.core.models.npu_api", return_value=api), \
                 patch("torch.cuda.is_available", side_effect=AssertionError("CUDA called")):
             self.assertEqual(_resolve_device("npu:2"), "npu:2")
 
@@ -63,7 +63,7 @@ class BackendSelectionTests(unittest.TestCase):
             self.assertEqual(generate_local(FakeRunner(), "cuda:0", input=None)[0]["scores"], [1.0])
 
     def test_input_validation(self):
-        from core.local_inference import waveform_tensor
+        from app.qwen.core.local_inference import waveform_tensor
 
         for value in (np.zeros((1, 10), np.float32), np.zeros(0, np.float32),
                       np.array([np.nan], np.float32), np.zeros(10, np.int16)):
@@ -75,8 +75,8 @@ class BackendSelectionTests(unittest.TestCase):
 class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_four_switch_combinations_preserve_route_outputs(self):
         import torch
-        from api.routes import asr_qwen_common as route
-        from core.config import settings
+        from app.qwen.api.routes import asr_qwen_common as route
+        from app.qwen.core.config import settings
 
         class Model:
             def generate(self, **kwargs):
@@ -89,9 +89,9 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
 
         for cam_enabled, emo_enabled in [(False, False), (True, False), (False, True), (True, True)]:
             with self.subTest(cam=cam_enabled, emo=emo_enabled):
-                with patch("core.models._resolve_device", return_value="cuda:0"), \
-                        patch("core.models.AutoModel", side_effect=lambda **kw: Model()), \
-                        patch("core.tensorrt_runner.TensorRTRunner", side_effect=lambda *a: Trt()), \
+                with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                        patch("app.qwen.core.models.AutoModel", side_effect=lambda **kw: Model()), \
+                        patch("app.qwen.core.tensorrt_runner.TensorRTRunner", side_effect=lambda *a: Trt()), \
                         patch("torch.cuda.device", side_effect=lambda *a: contextlib.nullcontext()), \
                         patch("torch.cuda.synchronize"), \
                         patch("torch.amp.autocast", side_effect=lambda *a, **kw: contextlib.nullcontext()), \
@@ -115,10 +115,10 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_mixed_pool_and_npu_ignore_engine(self):
         npu = FakeRunner()
         npu.effective_backend = "torch_npu"
-        with patch("core.models._resolve_device", side_effect=lambda d: d), \
-                patch("core.models.AutoModel", return_value=Mock()), \
-                patch("core.models.TorchNpuRunner", return_value=npu) as npu_factory, \
-                patch("core.tensorrt_runner.TensorRTRunner", side_effect=lambda *a: FakeRunner()) as trt:
+        with patch("app.qwen.core.models._resolve_device", side_effect=lambda d: d), \
+                patch("app.qwen.core.models.AutoModel", return_value=Mock()), \
+                patch("app.qwen.core.models.TorchNpuRunner", return_value=npu) as npu_factory, \
+                patch("app.qwen.core.tensorrt_runner.TensorRTRunner", side_effect=lambda *a: FakeRunner()) as trt:
             pool = ModelPool("speech_campplus", "/model/cam", devices_getter=lambda:
                              ["cuda:0", "npu:1", "cpu", "cuda:0"], tensorrt_getter=lambda: True)
             await pool.ensure_loaded()
@@ -131,7 +131,7 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
             await pool.close()
 
     async def test_unloaded_status_does_not_load_models(self):
-        with patch("core.models.AutoModel", side_effect=AssertionError("loaded")):
+        with patch("app.qwen.core.models.AutoModel", side_effect=AssertionError("loaded")):
             pool = ModelPool("emotion2vec", "/model/emo", devices_getter=lambda: ["npu:0"],
                              tensorrt_getter=lambda: True)
             pool.refresh_status()
@@ -141,9 +141,9 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(detail["effective_backend"])
 
     async def test_trt_failure_does_not_fall_back_and_other_instances_survive(self):
-        with patch("core.models._resolve_device", side_effect=lambda d: d), \
-                patch("core.models.AutoModel", side_effect=AssertionError("fallback")), \
-                patch("core.tensorrt_runner.TensorRTRunner", side_effect=[RuntimeError("bad engine"), FakeRunner()]):
+        with patch("app.qwen.core.models._resolve_device", side_effect=lambda d: d), \
+                patch("app.qwen.core.models.AutoModel", side_effect=AssertionError("fallback")), \
+                patch("app.qwen.core.tensorrt_runner.TensorRTRunner", side_effect=[RuntimeError("bad engine"), FakeRunner()]):
             pool = ModelPool("speech_campplus", "/model/cam", devices_getter=lambda: ["cuda:0"] * 2,
                              tensorrt_getter=lambda: True)
             await pool.ensure_loaded()
@@ -155,8 +155,8 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_broken_instance_wakes_waiters_with_unavailable(self):
         runner = FakeRunner()
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.tensorrt_runner.TensorRTRunner", return_value=runner):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.tensorrt_runner.TensorRTRunner", return_value=runner):
             pool = ModelPool("emotion2vec", "/model/emo", devices_getter=lambda: ["cuda:0"],
                              tensorrt_getter=lambda: True)
 
@@ -181,8 +181,8 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_repeated_cancel_holds_lease_until_delayed_device_complete(self):
         submitted, complete = threading.Event(), threading.Event()
         runner = FakeRunner()
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.tensorrt_runner.TensorRTRunner", return_value=runner):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.tensorrt_runner.TensorRTRunner", return_value=runner):
             pool = ModelPool("speech_campplus", "/model/cam", devices_getter=lambda: ["cuda:0"],
                              tensorrt_getter=lambda: True)
 
@@ -224,8 +224,8 @@ class BackendPoolTests(unittest.IsolatedAsyncioTestCase):
                 raise TimeoutError("test loading")
             return runner
 
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.tensorrt_runner.TensorRTRunner", side_effect=build):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.tensorrt_runner.TensorRTRunner", side_effect=build):
             pool = ModelPool("speech_campplus", "/model/cam", devices_getter=lambda: ["cuda:0"],
                              tensorrt_getter=lambda: True)
             loading = asyncio.create_task(pool.ensure_loaded())

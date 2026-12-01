@@ -9,7 +9,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.model_assets import CONTRACTS, sha256_file
+from app.qwen.core.model_assets import CONTRACTS, sha256_file
 
 
 def source_record(root, path):
@@ -88,7 +88,7 @@ def build(args):
     import torch
     import onnx
     import tensorrt as trt
-    from core.local_inference import load_native_network
+    from app.qwen.core.local_inference import load_native_network
 
     root = args.model_dir.resolve()
     output = root / "tensorrt" / args.precision
@@ -166,7 +166,7 @@ def build(args):
             "torch": torch.__version__, "gpu": torch.cuda.get_device_name(args.device),
             "compute_capability": list(torch.cuda.get_device_capability(args.device)),
             "onnx_sha256": sha256_file(onnx_path), "build_s": time.perf_counter() - started}
-    import core.local_inference as local
+    import app.qwen.core.local_inference as local
 
     sources = [Path(__file__).resolve(), Path(local.__file__), Path(inspect.getfile(type(net)))]
     write_manifest(root, args.model, args.precision, meta, sources, built_at, "UTC build start")

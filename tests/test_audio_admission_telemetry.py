@@ -1,7 +1,7 @@
 import unittest
 
-from core import request_telemetry as telemetry
-from core.qwen_asr_queue import AudioSlotManager
+from app.qwen.core import request_telemetry as telemetry
+from app.qwen.core.qwen_asr_queue import AudioSlotManager
 
 
 class AdmissionTelemetryTests(unittest.TestCase):

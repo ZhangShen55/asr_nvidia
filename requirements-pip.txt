@@ -1,19 +1,26 @@
-# Docker 构建用：无 av（由 conda-forge 预装，避免源码编译 ffmpeg 依赖）
-modelscope
+# Docker pip dependencies pinned from /root/anaconda3/envs/asr on 2026-06-06.
+# av is installed by conda in Dockerfile to avoid CentOS 7 source builds.
+algorithm-operator-registry-client==0.2.0
+modelscope==1.25.0
 funasr==1.2.6
-addict
+faster-whisper==1.1.1
+transformers==4.35.2
+addict==2.4.0
 datasets==2.21.0
-pyarrow==20.0.0
-fastapi>=0.95.1
-aiofiles
-uvicorn
-requests
-torch>=1.13
-torchaudio
+ctranslate2==4.4.0
+fastapi==0.115.12
+httpx==0.28.1
+uvicorn==0.34.2
+requests==2.32.3
+torch==2.6.0
+torchaudio==2.6.0
 numpy==1.26.4
-ffmpeg-python
-python-multipart
-soundfile
-librosa
-pydub
-tomli
+ffmpeg-python==0.2.0
+python-multipart==0.0.20
+soundfile==0.13.1
+librosa==0.11.0
+pydub==0.25.1
+tomli==2.4.0
+# Pynini/OpenFST 必须先由 Conda-forge 安装，避免 CentOS 7 源码编译。
+WeTextProcessing==1.2.0
+importlib_resources==6.5.2

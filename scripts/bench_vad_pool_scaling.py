@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from core.vad_pool import VadPool
+from app.qwen.core.vad_pool import VadPool
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

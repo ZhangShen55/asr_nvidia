@@ -13,10 +13,10 @@ def main():
     import torch
     from funasr import AutoModel
     from sklearn.metrics import adjusted_rand_score
-    from api.routes.asr_qwen_common import SegmentOutcome, cluster_speakers
-    from core.local_inference import TorchRunner
-    from core.tensorrt_runner import TensorRTRunner
-    from core.vad import VadSegment
+    from app.qwen.api.routes.asr_qwen_common import SegmentOutcome, cluster_speakers
+    from app.qwen.core.local_inference import TorchRunner
+    from app.qwen.core.tensorrt_runner import TensorRTRunner
+    from app.qwen.core.vad import VadSegment
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", required=True, type=Path)

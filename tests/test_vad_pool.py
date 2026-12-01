@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 import tempfile
 import time
 import unittest
@@ -10,10 +11,10 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
-from core.config import Settings
-from core.config import settings as app_settings
-from core.vad import _parse_vad_result
-from core.vad_pool import (
+from app.qwen.core.config import Settings
+from app.qwen.core.config import settings as app_settings
+from app.qwen.core.vad import _parse_vad_result
+from app.qwen.core.vad_pool import (
     VadPool,
     VadPoolError,
     VadQueueTimeoutError,
@@ -91,6 +92,7 @@ class VadPoolTests(unittest.TestCase):
         self.assertEqual(pool._vad_kwargs["decibel_thres"], -42.0)
         self.assertEqual(pool._vad_kwargs["snr_thres"], 8.0)
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires /proc process names")
     def test_worker_process_name_is_distinct(self):
         async def scenario():
             pool = make_pool()
@@ -214,25 +216,25 @@ class VadPoolTests(unittest.TestCase):
 
 class VadDeviceTests(unittest.TestCase):
     def test_device_resolution_paths(self):
-        from core.models import resolve_vad_device
+        from app.qwen.core.models import resolve_vad_device
 
         with with_vad_device("cpu"):
             self.assertEqual(resolve_vad_device(), "cpu")
         with with_vad_device("cuda:1"):
-            with patch("core.models.torch.cuda.is_available", return_value=True), \
-                    patch("core.models.torch.cuda.device_count", return_value=2):
+            with patch("app.qwen.core.models.torch.cuda.is_available", return_value=True), \
+                    patch("app.qwen.core.models.torch.cuda.device_count", return_value=2):
                 self.assertEqual(resolve_vad_device(), "cuda:1")
         with with_vad_device("cuda:9"):
-            with patch("core.models.torch.cuda.is_available", return_value=True), \
-                    patch("core.models.torch.cuda.device_count", return_value=2):
+            with patch("app.qwen.core.models.torch.cuda.is_available", return_value=True), \
+                    patch("app.qwen.core.models.torch.cuda.device_count", return_value=2):
                 with self.assertRaises(RuntimeError):
                     resolve_vad_device()
 
     def test_cpu_mode_needs_no_cuda(self):
-        from core.models import resolve_vad_device
+        from app.qwen.core.models import resolve_vad_device
 
         with with_vad_device("cpu"), \
-                patch("core.models.torch.cuda.is_available", return_value=False):
+                patch("app.qwen.core.models.torch.cuda.is_available", return_value=False):
             self.assertEqual(resolve_vad_device(), "cpu")
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from utils.audio_utils import extract_audio_clip_array, extract_audio_clip_from_tensor
+from app.qwen.utils.audio_utils import extract_audio_clip_array, extract_audio_clip_from_tensor
 
 
 class AudioClipShapeTests(unittest.TestCase):

@@ -17,8 +17,8 @@ import time
 from pathlib import Path
 from typing import Any, List, Tuple
 
-from core.vad import _parse_vad_result
-from core.vad_pool import VadPool
+from app.qwen.core.vad import _parse_vad_result
+from app.qwen.core.vad_pool import VadPool
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

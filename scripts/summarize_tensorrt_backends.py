@@ -6,7 +6,7 @@ import sys
 import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.model_assets import sha256_file
+from app.qwen.core.model_assets import sha256_file
 
 
 def main():

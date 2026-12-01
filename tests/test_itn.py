@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from utils.itn import ItnConfig, normalize_segments
+from app.qwen.utils.itn import ItnConfig, normalize_segments
 
 
 def _segments(*texts):
@@ -47,7 +47,7 @@ class NormalizeSegmentsTests(unittest.TestCase):
         config = ItnConfig(enabled=True, failure_mode="passthrough")
 
         with patch(
-            "utils.itn._get_normalizer",
+            "app.qwen.utils.itn._get_normalizer",
             side_effect=RuntimeError("pynini missing"),
         ):
             normalized, text, stats = normalize_segments(segments, "zh", config)

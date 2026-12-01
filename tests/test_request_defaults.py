@@ -3,12 +3,12 @@ import unittest
 from itertools import product
 from types import SimpleNamespace
 
-from entity.data import AsrRequestParams, get_asr_params
+from app.qwen.entity.data import AsrRequestParams, get_asr_params
 
 
 class RequestDefaultsTests(unittest.TestCase):
     def test_capability_classification_for_all_switch_combinations(self):
-        from api.routes.asr_qwen_common import resolve_v3_capabilities
+        from app.qwen.api.routes.asr_qwen_common import resolve_v3_capabilities
 
         for spk, emotion, identify in product((False, True), repeat=3):
             with self.subTest(spk=spk, emotion=emotion, identify=identify):
@@ -21,7 +21,7 @@ class RequestDefaultsTests(unittest.TestCase):
 
     def test_openapi_enhancement_defaults_are_false(self):
         from fastapi import FastAPI
-        from api.routes.asr_v3 import router
+        from app.qwen.api.routes.asr_v3 import router
 
         app = FastAPI()
         app.include_router(router)

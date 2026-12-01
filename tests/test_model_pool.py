@@ -2,7 +2,7 @@ import asyncio
 import unittest
 from unittest.mock import patch
 
-from core.models import ModelPool, ModelUnavailableError, local_model_status
+from app.qwen.core.models import ModelPool, ModelUnavailableError, local_model_status
 
 
 class _FakeModel:
@@ -15,10 +15,10 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
         active = {"cam": 0, "emo": 0}
         peak = {"cam": 0, "emo": 0}
 
-        with patch("core.models._resolve_device", side_effect=lambda value: value), patch(
-            "core.models.device_allocated_mb", return_value=0.0
+        with patch("app.qwen.core.models._resolve_device", side_effect=lambda value: value), patch(
+            "app.qwen.core.models.device_allocated_mb", return_value=0.0
         ), patch(
-            "core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)
+            "app.qwen.core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)
         ):
             cam = ModelPool(
                 "speech_campplus", "/model/cam",
@@ -49,8 +49,8 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
             await emo.close()
 
     async def test_waiters_are_fifo_and_cancellation_releases_waiting_count(self):
-        with patch("core.models._resolve_device", return_value="cuda:0"), patch(
-            "core.models.AutoModel", return_value=_FakeModel()
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), patch(
+            "app.qwen.core.models.AutoModel", return_value=_FakeModel()
         ):
             pool = ModelPool("speech_campplus", "/model/cam", devices_getter=lambda: ["cuda:0"])
             await pool.ensure_loaded()
@@ -76,9 +76,9 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
             order.append(name)
 
     async def test_loads_configured_instances_and_leases_different_models(self):
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.models.device_allocated_mb", return_value=100.0), \
-                patch("core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.models.device_allocated_mb", return_value=100.0), \
+                patch("app.qwen.core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)):
             pool = ModelPool("speech_campplus", "/model/cam", lambda: "cuda:0", lambda: 2)
             await pool.ensure_loaded()
             self.assertEqual(len(pool.models), 2)
@@ -102,9 +102,9 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
                 raise RuntimeError("simulated OOM")
             return _FakeModel(**kwargs)
 
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.models.device_allocated_mb", return_value=100.0), \
-                patch("core.models.AutoModel", side_effect=make_model):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.models.device_allocated_mb", return_value=100.0), \
+                patch("app.qwen.core.models.AutoModel", side_effect=make_model):
             pool = ModelPool("emotion2vec", "/model/emo", lambda: "cuda:0", lambda: 2, fp16=True)
             await pool.ensure_loaded()
             self.assertEqual(pool.models[0], None)
@@ -117,9 +117,9 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
             await pool.close()
 
     async def test_device_array_is_used_for_each_instance(self):
-        with patch("core.models._resolve_device", side_effect=lambda value: value), \
-                patch("core.models.device_allocated_mb", return_value=100.0), \
-                patch("core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)):
+        with patch("app.qwen.core.models._resolve_device", side_effect=lambda value: value), \
+                patch("app.qwen.core.models.device_allocated_mb", return_value=100.0), \
+                patch("app.qwen.core.models.AutoModel", side_effect=lambda **kwargs: _FakeModel(**kwargs)):
             pool = ModelPool(
                 "speech_campplus", "/model/cam",
                 devices_getter=lambda: ["cuda:1", "cuda:2"],
@@ -135,8 +135,8 @@ class ModelPoolTests(unittest.IsolatedAsyncioTestCase):
             await pool.close()
 
     async def test_all_failed_instances_fail_fast(self):
-        with patch("core.models._resolve_device", return_value="cuda:0"), \
-                patch("core.models.AutoModel", side_effect=RuntimeError("simulated failure")):
+        with patch("app.qwen.core.models._resolve_device", return_value="cuda:0"), \
+                patch("app.qwen.core.models.AutoModel", side_effect=RuntimeError("simulated failure")):
             pool = ModelPool("speech_campplus", "/model/cam", lambda: "cuda:0", lambda: 1)
             with self.assertRaisesRegex(RuntimeError, "没有可用副本"):
                 async with pool.lease():

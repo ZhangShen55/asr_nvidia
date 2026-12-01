@@ -2,8 +2,8 @@
 
 import unittest
 
-from utils.itn import is_punctuation_only, sanitize_segments, strip_leading_punctuation
-from utils.qwen_response import abbreviate_language, build_language_ratio
+from app.qwen.utils.itn import is_punctuation_only, sanitize_segments, strip_leading_punctuation
+from app.qwen.utils.qwen_response import abbreviate_language, build_language_ratio
 
 
 def _segments(*texts):

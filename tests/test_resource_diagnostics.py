@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from core.resource_diagnostics import (
+from app.qwen.core.resource_diagnostics import (
     BYTES_PER_GIB,
     BYTES_PER_MIB,
     SafetyBaseline,
@@ -17,13 +17,13 @@ from core.resource_diagnostics import (
     vmstat_snapshot,
     write_json_line,
 )
-from core.request_telemetry import record_request, reset_for_tests, snapshot
+from app.qwen.core.request_telemetry import record_request, reset_for_tests, snapshot
 
 
 class ResourceDiagnosticsTests(unittest.TestCase):
     def test_vmstat_uses_proc_whitespace_format(self):
         with patch(
-            "core.resource_diagnostics._read_whitespace_file",
+            "app.qwen.core.resource_diagnostics._read_whitespace_file",
             return_value={"pswpin": "10", "pswpout": "20"},
         ):
             result = vmstat_snapshot()
@@ -32,7 +32,7 @@ class ResourceDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["swap_out_pages"], 20)
 
     def test_missing_host_metrics_are_unavailable(self):
-        with patch("core.resource_diagnostics._read_key_value_file", return_value={}):
+        with patch("app.qwen.core.resource_diagnostics._read_key_value_file", return_value={}):
             result = host_memory_snapshot()
         self.assertFalse(result["available"])
         self.assertIn("reason", result)
@@ -49,7 +49,7 @@ class ResourceDiagnosticsTests(unittest.TestCase):
 
     def test_gpu_unavailable_is_explicit(self):
         with patch(
-            "core.resource_diagnostics.subprocess.run",
+            "app.qwen.core.resource_diagnostics.subprocess.run",
             side_effect=FileNotFoundError("nvidia-smi"),
         ):
             result = gpu_snapshot()

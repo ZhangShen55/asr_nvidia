@@ -23,10 +23,10 @@ import numpy as np
 # repository packages when the script directory is placed first on sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from core.config import settings
-from core.vad import VadSegment, _parse_vad_result
-from core.vad_pool import VadPool
-from core.vad_volume import compute_volume_stats, percentile_summary
+from app.qwen.core.config import settings
+from app.qwen.core.vad import VadSegment, _parse_vad_result
+from app.qwen.core.vad_pool import VadPool
+from app.qwen.core.vad_volume import compute_volume_stats, percentile_summary
 
 DEFAULT_AUDIO = Path("test/audio_file/理论计算机科学导论_时间am9.55_191803.wav")
 DEFAULT_ANNOTATION = Path("test/test_result/理论计算机科学导论_时间am9.55_191803.json")

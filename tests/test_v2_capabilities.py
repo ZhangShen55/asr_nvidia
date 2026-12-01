@@ -3,7 +3,7 @@ from itertools import product
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from core import models
+from app.qwen.core import models
 
 
 class CapabilityValidationTests(unittest.TestCase):
@@ -52,7 +52,7 @@ class DisabledRuntimeTests(unittest.IsolatedAsyncioTestCase):
             load.assert_not_awaited()
 
     async def test_direct_pipeline_and_short_emotion_cannot_bypass_disabled_switches(self):
-        from api.routes import asr_qwen_common as pipeline
+        from app.qwen.api.routes import asr_qwen_common as pipeline
 
         request = SimpleNamespace(showSpk=True, showEmotion=True, showRoleIdentify=False)
         with patch.object(models, "settings", SimpleNamespace(open_v2_role=False, open_v2_emotion=False)), \

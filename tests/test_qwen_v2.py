@@ -12,21 +12,21 @@ from fastapi.testclient import TestClient
 import numpy as np
 import torch
 
-from core.qwen_asr_client import (
+from app.qwen.core.qwen_asr_client import (
     QwenAsrCallError,
     QwenAsrUnsupportedLanguageError,
     normalize_language_param,
 )
-from core.config import settings
-from core.qwen_asr_queue import (
+from app.qwen.core.config import settings
+from app.qwen.core.qwen_asr_queue import (
     AudioSlotManager,
     QueueFullError,
     QueueTimeoutError,
     SpkEmoQueueFullError,
     RequestConcurrency,
 )
-from entity.data import AsrRequestParams
-from utils.qwen_response import build_language_ratio, parse_qwen_text
+from app.qwen.entity.data import AsrRequestParams
+from app.qwen.utils.qwen_response import build_language_ratio, parse_qwen_text
 
 
 def make_request(**overrides):
@@ -233,7 +233,7 @@ class SpeakerClusteringTests(unittest.TestCase):
         return clusters
 
     def test_matches_reference_implementation(self):
-        from api.routes.asr_qwen_common import _average_linkage_clusters
+        from app.qwen.api.routes.asr_qwen_common import _average_linkage_clusters
 
         rng = np.random.default_rng(20261023)
         for _ in range(20):
@@ -254,7 +254,7 @@ class SpeakerClusteringTests(unittest.TestCase):
             self.assertEqual(partition(reference), partition(actual))
 
     def test_single_and_empty_inputs(self):
-        from api.routes.asr_qwen_common import _average_linkage_clusters
+        from app.qwen.api.routes.asr_qwen_common import _average_linkage_clusters
 
         self.assertEqual(_average_linkage_clusters(np.zeros((0, 0)), 0.3), [])
         self.assertEqual(_average_linkage_clusters(np.ones((1, 1)), 0.3), [[0]])
@@ -263,7 +263,7 @@ class SpeakerClusteringTests(unittest.TestCase):
         """395 段的聚类必须在秒级完成（旧实现需要约 100 秒）。"""
         import time
 
-        from api.routes.asr_qwen_common import _average_linkage_clusters
+        from app.qwen.api.routes.asr_qwen_common import _average_linkage_clusters
 
         rng = np.random.default_rng(7)
         centers = rng.normal(size=(4, 192))
@@ -285,8 +285,8 @@ class ShortSegmentSpeakerTests(unittest.TestCase):
 
     @staticmethod
     def _make_outcome(index, start_s, duration_s, embedding=None):
-        from api.routes.asr_qwen_common import SegmentOutcome
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import SegmentOutcome
+        from app.qwen.core.vad import VadSegment
 
         return SegmentOutcome(
             index=index,
@@ -295,7 +295,7 @@ class ShortSegmentSpeakerTests(unittest.TestCase):
         )
 
     def test_short_segment_inherits_nearest_speaker(self):
-        from api.routes.asr_qwen_common import cluster_speakers
+        from app.qwen.api.routes.asr_qwen_common import cluster_speakers
 
         embedding = torch.ones(192)
         outcomes = [
@@ -356,9 +356,12 @@ class FakeCtx:
 
 class V2RouteTests(unittest.TestCase):
     def _client(self):
-        from main import create_app
+        from fastapi import FastAPI
+        from app.qwen.api.routes.asr_v3 import router
 
-        return TestClient(create_app())
+        app = FastAPI()
+        app.include_router(router)
+        return TestClient(app)
 
     def test_route_is_registered(self):
         client = self._client()
@@ -366,7 +369,7 @@ class V2RouteTests(unittest.TestCase):
         self.assertNotIn("/v1.1.8/seacraft_asr", paths)
         self.assertIn("/v3/seacraft_asr", paths)
 
-    @patch("api.routes.asr_v3.get_slot_manager")
+    @patch("app.qwen.api.routes.asr_v3.get_slot_manager")
     def test_queue_full_returns_4013(self, mock_slots):
         manager = SimpleNamespace()
         manager.snapshot = AudioSlotManager(8).snapshot
@@ -389,7 +392,7 @@ class V2RouteTests(unittest.TestCase):
             "处理队列已满，请稍后再试（当前音频并发：8/8）",
         )
 
-    @patch("api.routes.asr_v3.get_slot_manager")
+    @patch("app.qwen.api.routes.asr_v3.get_slot_manager")
     def test_queue_timeout_returns_4010(self, mock_slots):
         manager = SimpleNamespace()
         manager.snapshot = AudioSlotManager(8).snapshot
@@ -404,8 +407,8 @@ class V2RouteTests(unittest.TestCase):
         )
         self.assertEqual(response.json()["code"], 4010)
 
-    @patch("api.routes.asr_v3.run_qwen_asr")
-    @patch("api.routes.asr_v3.prepare_asr_context")
+    @patch("app.qwen.api.routes.asr_v3.run_qwen_asr")
+    @patch("app.qwen.api.routes.asr_v3.prepare_asr_context")
     def test_success_response_contains_expected_fields(self, mock_prepare, mock_run):
         ctx = FakeCtx(request=make_request())
         mock_prepare.return_value = (None, ctx)
@@ -443,8 +446,8 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
         self.addCleanup(features.stop)
 
     def _run(self, qwen_text, segments, **request_overrides):
-        from api.routes.asr_qwen_common import run_qwen_asr
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.core.vad import VadSegment
 
         ctx = FakeCtx(request=make_request(**request_overrides))
 
@@ -463,24 +466,24 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     fake_read_audio_array,
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             return asyncio.run(run_qwen_asr(ctx))
 
     def test_hallucination_segment_is_collapsed_in_response(self):
-        from core.vad import VadSegment
+        from app.qwen.core.vad import VadSegment
 
         hallucination = "最小S零，" + "这个，" * 900
         result = self._run(hallucination, [VadSegment(0.0, 6.0)])
@@ -489,21 +492,21 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
         self.assertTrue(text.startswith("最小S零"))
 
     def test_normal_segment_is_unchanged_in_response(self):
-        from core.vad import VadSegment
+        from app.qwen.core.vad import VadSegment
 
         text = "今天我们讲一下功率变换器的基本原理。"
         result = self._run(text, [VadSegment(0.0, 5.0)])
         self.assertEqual(result["segments"][0]["segment_text"], text)
 
     def test_overlong_without_repeat_structure_is_preserved_in_response(self):
-        from core.vad import VadSegment
+        from app.qwen.core.vad import VadSegment
 
         text = "".join(chr(0x4E00 + i) for i in range(300))
         result = self._run(text, [VadSegment(0.0, 5.0)])
         self.assertEqual(result["segments"][0]["segment_text"], text)
 
     def test_role_and_emotion_unaffected_by_repair(self):
-        from core.vad import VadSegment
+        from app.qwen.core.vad import VadSegment
 
         hallucination = "最小S零，" + "这个，" * 900
 
@@ -513,7 +516,7 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
         async def _emotion(_array, _sr, _duration):
             return "开心"
 
-        from api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
 
         ctx = FakeCtx(
             request=make_request(showSpk=True, showEmotion=True)
@@ -537,28 +540,28 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     fake_read_audio_array,
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load)
+                patch("app.qwen.api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common._speaker_embedding", _speaker)
+                patch("app.qwen.api.routes.asr_qwen_common._speaker_embedding", _speaker)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common._segment_emotion", _emotion)
+                patch("app.qwen.api.routes.asr_qwen_common._segment_emotion", _emotion)
             )
             result = asyncio.run(run_qwen_asr(ctx))
 
@@ -570,8 +573,8 @@ class RepetitionGuardPipelineTests(unittest.TestCase):
 
 class ResponseStructureTests(unittest.TestCase):
     def test_v2_response_structure(self):
-        from api.routes.asr_qwen_common import run_qwen_asr
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.core.vad import VadSegment
 
         ctx = FakeCtx(request=make_request())
 
@@ -596,19 +599,19 @@ class ResponseStructureTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     fake_read_audio_array,
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             result = asyncio.run(run_qwen_asr(ctx))
 
@@ -629,8 +632,8 @@ class ResponseStructureTests(unittest.TestCase):
         self.assertEqual(fake_client.calls[0][1], "auto")
 
     def test_unsupported_language_maps_to_4009(self):
-        from api.routes.asr_qwen_common import run_qwen_asr
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.core.vad import VadSegment
 
         ctx = FakeCtx(request=make_request(language="xx"))
 
@@ -649,39 +652,39 @@ class ResponseStructureTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     fake_read_audio_array,
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             result = asyncio.run(run_qwen_asr(ctx))
 
         self.assertEqual(result["code"], 4009)
 
     def test_no_speech_returns_4008(self):
-        from api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
 
         ctx = FakeCtx(request=make_request())
 
         async def _fake_detect(_path):
             return []
 
-        with patch("api.routes.asr_qwen_common.detect_segments", _fake_detect):
+        with patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect):
             result = asyncio.run(run_qwen_asr(ctx))
         self.assertEqual(result["code"], 4008)
 
     def test_downstream_tasks_only_use_segments_returned_after_vad_filtering(self):
-        from api.routes.asr_qwen_common import run_qwen_asr
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.core.vad import VadSegment
 
         ctx = FakeCtx(request=make_request(showSpk=True, showEmotion=True))
         retained = [VadSegment(0.0, 2.0)]
@@ -717,13 +720,13 @@ class ResponseStructureTests(unittest.TestCase):
             return None
 
         with ExitStack() as stack:
-            stack.enter_context(patch("api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load))
-            stack.enter_context(patch("api.routes.asr_qwen_common.detect_segments", _filtered_detect))
-            stack.enter_context(patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip))
-            stack.enter_context(patch("api.routes.asr_qwen_common.read_audio_array", fake_read_audio_array))
-            stack.enter_context(patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client))
-            stack.enter_context(patch("api.routes.asr_qwen_common._speaker_embedding", _fake_speaker))
-            stack.enter_context(patch("api.routes.asr_qwen_common._segment_emotion", _fake_emotion))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _filtered_detect))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common.read_audio_array", fake_read_audio_array))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common._speaker_embedding", _fake_speaker))
+            stack.enter_context(patch("app.qwen.api.routes.asr_qwen_common._segment_emotion", _fake_emotion))
             result = asyncio.run(run_qwen_asr(ctx))
 
         self.assertEqual(len(result["segments"]), 1)
@@ -747,8 +750,8 @@ class FaultInjectionTests(unittest.TestCase):
         self.addCleanup(features.stop)
 
     def _run_chain(self, ctx, client, speaker=None, emotion=None, reader=None):
-        from api.routes.asr_qwen_common import run_qwen_asr
-        from core.vad import VadSegment
+        from app.qwen.api.routes.asr_qwen_common import run_qwen_asr
+        from app.qwen.core.vad import VadSegment
 
         async def _fake_detect(_path):
             return [VadSegment(0.0, 2.0), VadSegment(2.5, 5.0)]
@@ -765,36 +768,36 @@ class FaultInjectionTests(unittest.TestCase):
 
         with ExitStack() as stack:
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load)
+                patch("app.qwen.api.routes.asr_qwen_common.load_v3_models_if_needed", _noop_load)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.detect_segments", _fake_detect)
+                patch("app.qwen.api.routes.asr_qwen_common.detect_segments", _fake_detect)
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
+                patch("app.qwen.api.routes.asr_qwen_common.extract_audio_clip", _fake_clip)
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.extract_audio_clip_from_tensor",
+                    "app.qwen.api.routes.asr_qwen_common.extract_audio_clip_from_tensor",
                     _fake_clip,
                 )
             )
             stack.enter_context(
                 patch(
-                    "api.routes.asr_qwen_common.read_audio_array",
+                    "app.qwen.api.routes.asr_qwen_common.read_audio_array",
                     reader or fake_read_audio_array,
                 )
             )
             stack.enter_context(
-                patch("api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
+                patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", _fake_get_client)
             )
             if speaker is not None:
                 stack.enter_context(
-                    patch("api.routes.asr_qwen_common._speaker_embedding", speaker)
+                    patch("app.qwen.api.routes.asr_qwen_common._speaker_embedding", speaker)
                 )
             if emotion is not None:
                 stack.enter_context(
-                    patch("api.routes.asr_qwen_common._segment_emotion", emotion)
+                    patch("app.qwen.api.routes.asr_qwen_common._segment_emotion", emotion)
                 )
             return asyncio.run(run_qwen_asr(ctx))
 

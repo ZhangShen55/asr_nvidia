@@ -22,10 +22,10 @@ def create_validation_app():
     """仅供此脚本启动的临时服务；预热不改变正常服务的懒加载行为。"""
     import numpy as np
     from main import create_app, lifespan as service_lifespan
-    from core.async_utils import run_in_thread
-    from core.local_inference import generate_local
-    from core.models import get_model_pool, load_v3_models_if_needed
-    from core.request_telemetry import snapshot
+    from app.qwen.core.async_utils import run_in_thread
+    from app.qwen.core.local_inference import generate_local
+    from app.qwen.core.models import get_model_pool, load_v3_models_if_needed
+    from app.qwen.core.request_telemetry import snapshot
 
     @asynccontextmanager
     async def lifespan(app):
@@ -227,7 +227,7 @@ def main():
     samples = manifest["samples"]
     if len(samples) != 8:
         raise ValueError("必须指定八份固定完整音频")
-    from core.model_assets import sha256_file
+    from app.qwen.core.model_assets import sha256_file
 
     for sample in samples:
         if sha256_file(sample["path"]) != sample["sha256"]:

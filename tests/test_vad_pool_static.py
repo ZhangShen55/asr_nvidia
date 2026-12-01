@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 
-from core.vad_pool import VadPool, VadPoolError
+from app.qwen.core.vad_pool import VadPool, VadPoolError
 
 
 FAKE_BUILDER = "tests.fake_vad:build_fake_model"

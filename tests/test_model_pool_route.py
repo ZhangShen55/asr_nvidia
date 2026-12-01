@@ -5,8 +5,8 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from api.routes import asr_qwen_common as route
-from core.config import settings
+from app.qwen.api.routes import asr_qwen_common as route
+from app.qwen.core.config import settings
 
 
 class _FakeModel:

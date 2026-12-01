@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.config import Settings
-from core.model_assets import validate_manifest
+from app.qwen.core.config import Settings
+from app.qwen.core.model_assets import validate_manifest
 
 
 def check(config_path):

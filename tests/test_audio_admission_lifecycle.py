@@ -9,12 +9,12 @@ from unittest.mock import AsyncMock, patch
 import numpy as np
 import torch
 
-from api.routes import asr_common, asr_qwen_common as pipeline, asr_v3 as route
-from core.config import settings
-from core.models import ModelPool
-from core.qwen_asr_queue import AudioSlotManager
-from core.vad import VadSegment
-from entity.data import AsrRequestParams
+from app.qwen.api.routes import asr_common, asr_qwen_common as pipeline, asr_v3 as route
+from app.qwen.core.config import settings
+from app.qwen.core.models import ModelPool
+from app.qwen.core.qwen_asr_queue import AudioSlotManager
+from app.qwen.core.vad import VadSegment
+from app.qwen.entity.data import AsrRequestParams
 
 
 class AudioLifecycleTests(unittest.IsolatedAsyncioTestCase):
@@ -95,7 +95,7 @@ class AudioLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(route, "prepare_asr_context", new=AsyncMock(return_value=(None, ctx))), \
                 patch.object(route, "run_qwen_asr", side_effect=run), \
                 patch.object(pipeline, "get_model_pool", return_value=pool), \
-                patch("core.models.AutoModel", return_value=Model()):
+                patch("app.qwen.core.models.AutoModel", return_value=Model()):
             task = asyncio.create_task(route.api_asr_v3(request))
             try:
                 await self.cancel_and_check(task, started, manager, b_count=1)

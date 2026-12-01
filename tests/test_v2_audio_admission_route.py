@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes import asr_v3 as route
-from core.config import settings
-from core import request_telemetry as telemetry
-from core.qwen_asr_queue import AudioSlotManager, QueueFullError
-from entity.data import AsrRequestParams
+from app.qwen.api.routes import asr_v3 as route
+from app.qwen.core.config import settings
+from app.qwen.core import request_telemetry as telemetry
+from app.qwen.core.qwen_asr_queue import AudioSlotManager, QueueFullError
+from app.qwen.entity.data import AsrRequestParams
 
 
 def make_request(**flags):
@@ -39,9 +39,9 @@ class CapabilityRouteTests(unittest.TestCase):
                     patch.object(route, "get_slot_manager", return_value=slots), \
                     patch.object(route, "prepare_asr_context", new_callable=AsyncMock) as prepare, \
                     patch.object(route, "run_qwen_asr", new_callable=AsyncMock) as run, \
-                    patch("core.models.ModelPool.ensure_loaded", new_callable=AsyncMock) as load, \
-                    patch("api.routes.asr_qwen_common.detect_segments", new_callable=AsyncMock) as vad, \
-                    patch("api.routes.asr_qwen_common.get_qwen_client", new_callable=AsyncMock) as qwen:
+                    patch("app.qwen.core.models.ModelPool.ensure_loaded", new_callable=AsyncMock) as load, \
+                    patch("app.qwen.api.routes.asr_qwen_common.detect_segments", new_callable=AsyncMock) as vad, \
+                    patch("app.qwen.api.routes.asr_qwen_common.get_qwen_client", new_callable=AsyncMock) as qwen:
                 response = client.post("/v3/seacraft_asr", files={"audioFile": ("a.wav", b"x"*2048)},
                                        data={"showSpk": str(spk).lower(), "showEmotion": str(emo).lower(),
                                              "showRoleIdentify": str(identify).lower()})
@@ -199,7 +199,7 @@ class AdmissionTraceTests(unittest.IsolatedAsyncioTestCase):
         request = make_request()
 
         async def run(ctx):
-            from api.routes.asr_qwen_common import reset_phase_stats
+            from app.qwen.api.routes.asr_qwen_common import reset_phase_stats
             reset_phase_stats().update(qwen_ms=123, spk_ms=456, vad_ms=78)
             return {"segments": []}
 

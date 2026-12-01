@@ -1,11 +1,11 @@
 import unittest
 
-from utils.text_postprocess import (
+from app.qwen.utils.text_postprocess import (
     is_single_interjection,
     remove_single_interjection_segments,
     replace_english_interjections,
 )
-from utils.qwen_response import build_language_ratio
+from app.qwen.utils.qwen_response import build_language_ratio
 
 
 class TextPostprocessTests(unittest.TestCase):

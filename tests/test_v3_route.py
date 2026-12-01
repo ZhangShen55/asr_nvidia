@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes.asr_v3 import router
+from app.qwen.api.routes.asr_v3 import router
 
 
 def test_v3_is_registered_and_v2_is_removed():
@@ -9,7 +9,7 @@ def test_v3_is_registered_and_v2_is_removed():
     app.include_router(router)
     client = TestClient(app)
 
-    paths = {route.path for route in app.routes if hasattr(route, "path")}
+    paths = app.openapi()["paths"]
     assert "/v3/seacraft_asr" in paths
     assert "/v2/seacraft_asr" not in paths
     assert client.post("/v2/seacraft_asr").status_code == 404
@@ -24,9 +24,11 @@ def test_v3_openapi_keeps_false_enhancement_defaults():
         assert body["properties"][key]["default"] is False
 
 
-def test_main_application_registers_only_v3_qwen_route():
-    import main
+def test_main_application_exposes_platform_routes():
+    from app.main import app
 
-    paths = {route.path for route in main.app.routes if hasattr(route, "path")}
-    assert "/v3/seacraft_asr" in paths
+    paths = app.openapi()["paths"]
+    assert "/v1.1.8/seacraft_asr" in paths
+    assert "/audio/db_snr" in paths
+    assert "/v3/seacraft_asr" not in paths
     assert "/v2/seacraft_asr" not in paths

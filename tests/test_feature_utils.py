@@ -1,6 +1,6 @@
 import unittest
 
-from utils.feature_utils import calculate_speech_rate, count_content_words
+from app.qwen.utils.feature_utils import calculate_speech_rate, count_content_words
 
 
 class CountContentWordsTests(unittest.TestCase):

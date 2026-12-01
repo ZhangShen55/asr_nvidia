@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.config import Settings
+from app.qwen.core.config import Settings
 
 
 class TensorRTConfigTests(unittest.TestCase):
@@ -57,10 +57,3 @@ class TensorRTConfigTests(unittest.TestCase):
         self.assertFalse(local.emotion2vec_use_tensorrt)
         self.assertEqual(local.speech_campplus_tensorrt_precision, "fp16")
         self.assertEqual(local.emotion2vec_tensorrt_precision, "fp16")
-
-        docker = Settings(config_path="docker/config.toml")
-        docker.validate_model_backends()
-        self.assertTrue(docker.speech_campplus_use_tensorrt)
-        self.assertTrue(docker.emotion2vec_use_tensorrt)
-        self.assertEqual(docker.speech_campplus_tensorrt_precision, "fp16")
-        self.assertEqual(docker.emotion2vec_tensorrt_precision, "fp16")

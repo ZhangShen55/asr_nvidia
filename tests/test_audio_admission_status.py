@@ -4,10 +4,10 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from core import status
-from core.config import settings
-from core.models import ModelUnavailableError, validate_v3_capabilities
-from core.qwen_asr_queue import AudioSlotManager
+from app.qwen.core import status
+from app.qwen.core.config import settings
+from app.qwen.core.models import ModelUnavailableError, validate_v3_capabilities
+from app.qwen.core.qwen_asr_queue import AudioSlotManager
 
 
 class AdmissionStatusTests(unittest.IsolatedAsyncioTestCase):
@@ -19,7 +19,7 @@ class AdmissionStatusTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(manager, "snapshot", wraps=manager.snapshot) as snapshot, \
                 patch.object(status, "status_snapshot", return_value={}), \
                 patch.object(status, "get_vad_pool", return_value=SimpleNamespace(stats=lambda: {"busy": 0})), \
-                patch("core.models.ModelPool.ensure_loaded", new_callable=AsyncMock) as load:
+                patch("app.qwen.core.models.ModelPool.ensure_loaded", new_callable=AsyncMock) as load:
             result = status.build_status_payload(stats, datetime.utcnow())
             snapshot.assert_called_once_with()
             load.assert_not_awaited()

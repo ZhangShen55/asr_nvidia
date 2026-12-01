@@ -7,8 +7,8 @@ from unittest.mock import patch
 import numpy as np
 import soundfile as sf
 
-from core import vad as vad_module
-from core.config import settings
+from app.qwen.core import vad as vad_module
+from app.qwen.core.config import settings
 
 
 class _FakeVadPool:

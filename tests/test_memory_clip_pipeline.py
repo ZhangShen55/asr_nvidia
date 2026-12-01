@@ -6,8 +6,8 @@ import wave
 import httpx
 import numpy as np
 
-from core.qwen_asr_client import QwenAsrClient
-from utils.audio_utils import encode_audio_clip_wav
+from app.qwen.core.qwen_asr_client import QwenAsrClient
+from app.qwen.utils.audio_utils import encode_audio_clip_wav
 
 
 class MemoryClipTests(unittest.TestCase):

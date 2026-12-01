@@ -13,9 +13,9 @@ def main():
     import numpy as np
     import torch
     from funasr import AutoModel
-    from core.local_inference import TorchRunner
-    from core.model_assets import sha256_file
-    from core.tensorrt_runner import TensorRTRunner
+    from app.qwen.core.local_inference import TorchRunner
+    from app.qwen.core.model_assets import sha256_file
+    from app.qwen.core.tensorrt_runner import TensorRTRunner
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--samples", type=Path, required=True)

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.config import Settings
+from app.qwen.core.config import Settings
 
 
 class ConfigContractTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class ConfigContractTests(unittest.TestCase):
 
     def test_legacy_model_device_is_ignored_with_warning(self):
         settings = self._settings('[model_device]\nemotion2vec = "cuda:1"\n')
-        with self.assertLogs("core.config", level=logging.WARNING) as logs:
+        with self.assertLogs("app.qwen.core.config", level=logging.WARNING) as logs:
             self.assertEqual(settings.model_device_emotion2vec_devices, [])
         self.assertTrue(any("model_device_pool" in message for message in logs.output))
 

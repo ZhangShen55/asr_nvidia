@@ -24,11 +24,11 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from api.routes.asr_qwen_common import SegmentOutcome, cluster_speakers
-from core.config import settings
-from core.models import get_spk_model, load_v3_models_if_needed
-from core.vad import VadSegment, detect_segments
-from utils.audio_utils import (
+from app.qwen.api.routes.asr_qwen_common import SegmentOutcome, cluster_speakers
+from app.qwen.core.config import settings
+from app.qwen.core.models import get_spk_model, load_v3_models_if_needed
+from app.qwen.core.vad import VadSegment, detect_segments
+from app.qwen.utils.audio_utils import (
     extract_audio_clip_array,
     extract_audio_clip_from_tensor,
     load_audio_tensor,
