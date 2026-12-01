@@ -58,3 +58,7 @@ model/bert-base-chinese/
 model/bert_output/
 
 .DS_Store
+
+# 上游评测工具及其本地课程素材
+test/
+docs/
